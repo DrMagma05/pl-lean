@@ -809,6 +809,7 @@ Prove the following theorem. Hint: split into the two cases for `b`, then use `r
 
 -/
 
+
 theorem negB_eq_negMatch : ∀ b : Bool,
     negB b = negMatch b := by
   sorry
