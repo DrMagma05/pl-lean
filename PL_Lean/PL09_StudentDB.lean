@@ -149,7 +149,8 @@ define the state invariant `ValidGrades`.
 -/
 
 def ValidStudent (s : Student) : Prop :=
-  sorry
+  s.grade <= 30 && (s.laude = true → s.grade = 30)
+  --!((s.laude && s.grade < 30) && s.grade>30 && s.grade<0)
 
 
 /-
@@ -161,7 +162,7 @@ Since list membership is decidable, Lean can also compute `decide (2 ∈ [1, 2, 
 -/
 
 def ValidGrades (db : StudentDB) : Prop :=
-  sorry
+  ∀ x ∈ db, ValidStudent x
 
 
 /-
@@ -172,8 +173,7 @@ Hint: similar to the definition of injectivity.
 -/
 
 def UniqueIds (db : StudentDB) : Prop :=
-  sorry
-
+  ∀ x ∈ db, ∀ y ∈ db, x.id = y.id → x = y
 
 /-
 __Checkpoint__ Consider the following databases. Check which of them satisfy
@@ -199,13 +199,13 @@ def dbDuplicate : StudentDB :=
 /- A student has passed exactly when their grade is at least 18. -/
 
 def PassedSpec (isPassed : Student → Bool) : Prop :=
-  sorry
+  ∀ x:Student, isPassed x ↔ x.grade >= 18
 
 
 /- Searching the empty database always returns `none`. -/
 
 def FindEmptySpec (find : Nat → StudentDB → Option Student) (empty : StudentDB) : Prop :=
-  sorry
+  ∀ x:Nat, find x empty = none
 
 
 /-
@@ -216,7 +216,7 @@ happens when an older record has the same identifier: the new record takes prece
 def FindAddSpec
     (find : Nat → StudentDB → Option Student)
     (add : Student → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db:StudentDB,∀ s:Student, find s.id (add s db) = some s
 
 
 /- Adding a student `s` does not affect searches for students with a different identifier. -/
@@ -224,7 +224,8 @@ def FindAddSpec
 def FindAddOtherSpec
     (find : Nat → StudentDB → Option Student)
     (add : Student → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db:StudentDB, ∀ s₁ s₂:Student,
+  s₁ ≠ s₂ → find s₁.id db = find s₁.id (add s₂ db)
 
 /-
 __Checkpoint__ Does the specification guarantee the following property?
@@ -234,6 +235,8 @@ __Checkpoint__ Does the specification guarantee the following property?
   Note that your answer must rely only on the specification, since no implementation
   has been given yet. So, you should think of an implementation that respects the
   specification but violates the property.
+
+  no perche posso avere duplicati nel db
 -/
 
 
@@ -246,7 +249,7 @@ Hint: keep this spec in mind when implementing `removeStudent`.
 def FindRemoveSpec
     (find : Nat → StudentDB → Option Student)
     (remove : Nat → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db:StudentDB, ∀ s :Student, find s.id (remove s.id db) = none
 
 
 /-
@@ -258,7 +261,8 @@ This spec will be useful when proving that removal preserves state invariants.
 -/
 
 def RemoveSubsetSpec (remove : Nat → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db:StudentDB,∀ id:Nat, ∀ s:Student,
+  s ∈ (remove id db) → s ∈ db
 
 
 /-
@@ -281,7 +285,8 @@ Hint: take inspiration from `FindAddOtherSpec`.
 def FindRemoveOtherSpec
     (find : Nat → StudentDB → Option Student)
     (remove : Nat → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db:StudentDB, ∀ id id₁ :Nat,
+  id ≠ id₁ → find id db = find id (remove id₁ db)
 
 
 /-
@@ -295,8 +300,8 @@ such that the search returns `some s`, and the grade of `s` is at least 18.
 def HasPassedSpec
     (find : Nat → StudentDB → Option Student)
     (hasPassed : Nat → StudentDB → Bool) : Prop :=
-  sorry
-
+  ∀ db : StudentDB, ∀ x:Student,
+  (∃ s:Student, find x.id db = some s ∧ s.grade>= 18) ↔ hasPassed x.id db = true
 
 /-
 `countPassed db` counts exactly the records accepted by `isPassed`.
@@ -307,7 +312,8 @@ Hint: `db.filter isPassed` is the list of the records of `db` that satisfy `isPa
 def CountPassedSpec
     (isPassed : Student → Bool)
     (count : StudentDB → Nat) : Prop :=
-  sorry
+  ∀ db : StudentDB,
+  (db.filter isPassed).length = count db
 
 
 /-
@@ -322,37 +328,38 @@ The specifications must therefore state the necessary preconditions.
 /- The empty database satisfies `ValidGrades` -/
 
 def EmptyValidGrades (empty : StudentDB) : Prop :=
-  sorry
+  ValidGrades empty
 
 
 /- Adding a record preserves `ValidGrades`. -/
 
 def AddPreservesValidGrades (add : Student → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db : StudentDB,∀ s:Student, ValidGrades db ∧ ValidStudent s → ValidGrades (add s db)
 
 
 /- Removing a record preserves `ValidGrades`. -/
 
 def RemovePreservesValidGrades (remove : Nat → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db : StudentDB,∀ id:Nat, ValidGrades db → ValidGrades (remove id db)
 
 
 /- The empty database satisfies `UniqueIds` -/
 
 def EmptyUniqueIds (empty : StudentDB) : Prop :=
-  sorry
+  UniqueIds empty
 
 
 /- Adding a record preserves `UniqueIds`. -/
 
 def AddPreservesUniqueIds (add : Student → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db : StudentDB,∀ s:Student, UniqueIds db → UniqueIds (add s db)
+
 
 
 /- Removing a record preserves `UniqueIds`. -/
 
 def RemovePreservesUniqueIds (remove : Nat → StudentDB → StudentDB) : Prop :=
-  sorry
+  ∀ db : StudentDB,∀ id:Nat, UniqueIds db → UniqueIds (remove id db)
 
 
 /-
