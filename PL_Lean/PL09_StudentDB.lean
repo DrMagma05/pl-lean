@@ -224,8 +224,8 @@ def FindAddSpec
 def FindAddOtherSpec
     (find : Nat → StudentDB → Option Student)
     (add : Student → StudentDB → StudentDB) : Prop :=
-  ∀ db:StudentDB, ∀ s₁ s₂:Student,
-  s₁ ≠ s₂ → find s₁.id db = find s₁.id (add s₂ db)
+  ∀ db:StudentDB, ∀ s :Student,∀ id:Nat,
+  s.id ≠ id → find id db = find id (add s db)
 
 /-
 __Checkpoint__ Does the specification guarantee the following property?
@@ -405,32 +405,33 @@ We now implement the interface using `StudentDB = List Student`. Test the functi
 remember that testing a few examples does not prove the specifications for all inputs.
 -/
 
-def passed (s : Student) : Bool :=
-  sorry
+def passed (s : Student) : Bool := (s.grade ≥ 18)
 
 
-def emptyDB : StudentDB :=
-  sorry
+def emptyDB : StudentDB := []
 
 
 def addStudent (s : Student) (db : StudentDB) : StudentDB :=
-  sorry
+  s::db
 
 
 def findStudent (id : Nat) : StudentDB → Option Student
-  := sorry
-
+    | [] => none
+    | h::t => if h.id == id then some h else (findStudent id t)
 
 def removeStudent (id : Nat) : StudentDB → StudentDB
-  := sorry
-
+  | [] => []
+  | s::t => if s.id == id then (removeStudent id t) else s::(removeStudent id t)
 
 def hasPassed (id : Nat) (db : StudentDB) : Bool :=
-  sorry
+  match findStudent id db with
+  | none => false
+  | some s => passed s
 
 
-def countPassed : StudentDB → Nat
-  := sorry
+def countPassed : StudentDB → Nat := fun db => match db with
+  | [] => 0
+  | s::t => if (passed s) then (1 + countPassed t) else (countPassed t)
 
 
 /- We pack the functions of the implementation into `StudentDBOps` structure. -/
@@ -466,9 +467,10 @@ __Exercise (difficulty: 2/4)__ Prove that `impl` respects `PassedSpec`.
 Hint: Use `by_cases h : 18 ≤ s.grade` to deal with the two cases based on whether
 the student has passed the exam. In both cases, `simp [h]` completes the proof.
 -/
-
 theorem list_passed_correct : PassedSpec passed := by
-  sorry
+  intro s
+  unfold passed
+  simp
 
 
 /-
@@ -478,7 +480,10 @@ Hint: the statement holds by computation.
 -/
 
 theorem list_find_empty_correct : FindEmptySpec findStudent emptyDB := by
-  sorry
+  unfold FindEmptySpec
+  unfold findStudent
+  unfold emptyDB
+  simp
 
 
 /-
@@ -488,7 +493,15 @@ Hint: unfold the spec, intro, and simplify.
 -/
 
 theorem list_find_add_correct : FindAddSpec findStudent addStudent := by
-  sorry
+  simp [addStudent,findStudent,FindAddSpec]
+/- altra soluzione
+  unfold addStudent
+  unfold findStudent
+  unfold FindAddSpec
+  simp
+
+-/
+
 
 
 /-
@@ -499,7 +512,11 @@ Derive `s.id ≠ id` from the hypothesis.
 -/
 
 theorem list_find_add_other_correct : FindAddOtherSpec findStudent addStudent := by
-  sorry
+  unfold FindAddOtherSpec
+  intro s id db hne
+  simp [findStudent,addStudent]
+  intro h
+  contradiction
 
 
 /-
@@ -510,7 +527,14 @@ and rewrite with the unfolding lemmas.
 -/
 
 theorem list_find_remove_correct : FindRemoveSpec findStudent removeStudent := by
-  sorry
+  unfold FindRemoveSpec
+  intro db s
+  induction db with
+  | nil => rfl
+  | cons a db ih =>
+  by_cases h : a.id = s.id
+  . simp [removeStudent,h,ih]
+  . simp [findStudent,removeStudent,h,ih]
 
 
 /-
@@ -523,8 +547,22 @@ to a contradictory hypothesis.
 -/
 
 theorem list_find_remove_other_correct : FindRemoveOtherSpec findStudent removeStudent := by
-  sorry
-
+  unfold FindRemoveOtherSpec
+  intro db id id₁ nh
+  induction db with
+  | nil => rfl
+  | cons a db ih =>
+  by_cases h : a.id = id
+  . simp [findStudent,removeStudent,h,nh]
+  . by_cases h₂ : a.id = id₁
+    .
+      simp [removeStudent,h₂]
+      simp [findStudent,h]
+      rw [ih]
+    .
+      simp [removeStudent,h₂]
+      simp [findStudent,h]
+      rw [ih]
 
 /-
 __Exercise (difficulty: 3/4)__ Prove that `impl` respects `RemoveSubsetSpec`.
